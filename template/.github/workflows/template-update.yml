@@ -46,7 +46,9 @@ jobs:
           git config user.email "335511516+open-language-bot[bot]@users.noreply.github.com"
           before=$(sed -n 's/^_commit: //p' .copier-answers.yml)
           uvx --from 'copier>=9.4,<10' copier update --trust --defaults --conflict inline
-          uv lock
+          # A conflict in pyproject.toml stops uv lock; the draft pull request
+          # lists it, and the lock is regenerated once it is resolved.
+          uv lock || echo "uv lock skipped: pyproject.toml needs its conflict resolved first."
           after=$(sed -n 's/^_commit: //p' .copier-answers.yml)
           if [ -z "$(git status --porcelain)" ]; then
             echo "Already on $after."

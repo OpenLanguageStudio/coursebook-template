@@ -1,0 +1,46 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ol validate",
+      "type": "shell",
+      "command": "uv run ol validate --format gcc",
+      "group": { "kind": "test", "isDefault": true },
+      "presentation": { "reveal": "silent", "clear": true },
+      "problemMatcher": {
+        "owner": "ol",
+        "source": "ol",
+        "fileLocation": ["relative", "${workspaceFolder}"],
+        "pattern": {
+          "regexp": "^(.+?):(\\d+):(\\d+): (error|warning|info): ([A-Z]{2,}-[A-Z]+\\d+) (.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "code": 5,
+          "message": 6
+        }
+      }
+    },
+    {
+      "label": "ol validate: this page",
+      "type": "shell",
+      "command": "uv run ol validate --format gcc ${relativeFile}",
+      "presentation": { "reveal": "silent", "clear": true },
+      "problemMatcher": {
+        "owner": "ol",
+        "source": "ol",
+        "fileLocation": ["relative", "${workspaceFolder}"],
+        "pattern": {
+          "regexp": "^(.+?):(\\d+):(\\d+): (error|warning|info): ([A-Z]{2,}-[A-Z]+\\d+) (.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "code": 5,
+          "message": 6
+        }
+      }
+    }
+  ]
+}

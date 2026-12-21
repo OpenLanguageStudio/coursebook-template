@@ -1,0 +1,72 @@
+_min_copier_version: "9.4"
+_subdirectory: template
+_templates_suffix: .jinja
+_answers_file: .copier-answers.yml
+
+# Files a coursebook writes for itself. The template creates them for a new
+# coursebook and never touches them again.
+_skip_if_exists:
+  - pyproject.toml
+  - open-language.yml
+  - glossary-terms.yml
+  - track-tags.yml
+  - terminology.md
+  - index.md
+  - .ol-validate-baseline
+  - "standards/writing-{{ language_code }}.md"
+
+language:
+  type: str
+  help: The language the coursebook teaches, named in English (German, French)
+  validator: "{% if not language.strip() %}A language name is required{% endif %}"
+
+language_code:
+  type: str
+  help: Its ISO 639-1 code (de, fr). It names the language's writing rules, such as DE-W1
+  validator: >-
+    {% if not (language_code | regex_search('^[a-z]{2,3}$')) %}Two or three lower-case letters{% endif %}
+
+slug:
+  type: str
+  help: The repository name and site subdomain (german for german.openlanguage.studio)
+  default: "{{ language | lower | replace(' ', '-') }}"
+
+prose_language:
+  type: str
+  help: The language the coursebook is written in. Headings, explanations and translations use it
+  default: English
+
+levels:
+  type: str
+  help: The CEFR levels the coursebook covers
+  multiselect: true
+  choices: [a1, a2, b1, b2, c1, c2]
+  default: [a1]
+
+coverage_detail:
+  type: str
+  help: >-
+    Optional words after "It covers A1 to B2," in the README, describing the
+    span (from the first words to formal and precise German)
+  default: ""
+
+custom_roles:
+  type: yaml
+  help: >-
+    The marking roles articles may use: parts of speech, and the grammatical
+    roles this language marks, such as cases
+  default: [noun, verb, adj, adv, pronoun, prep, conj, article]
+
+engine_version:
+  type: str
+  help: The open-language release a new coursebook starts on. Each coursebook upgrades on its own after that
+  default: v0.36.0
+
+# Every published coursebook. Listed in each README, so adding a language here
+# adds it to all of them at the next update.
+coursebooks:
+  type: yaml
+  when: false
+  default:
+    - {name: German, slug: german}
+    - {name: English, slug: english}

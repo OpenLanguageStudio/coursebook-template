@@ -1,0 +1,15 @@
+[project]
+name = "{{ slug }}"
+version = "0.1.0"
+description = "Open Language - {{ language }}"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "open-language[render] @ git+https://github.com/OpenLanguageStudio/open-language@{{ engine_version }}",
+]
+
+[project.urls]
+homepage = "https://{{ slug }}.openlanguage.studio"
+
+[tool.uv]
+package = false

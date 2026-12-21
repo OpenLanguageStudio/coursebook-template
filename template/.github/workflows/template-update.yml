@@ -1,0 +1,96 @@
+name: Template update
+
+# Brings the files every coursebook shares up to the latest release of
+# OpenLanguageStudio/coursebook-template, and opens a pull request when
+# anything changed. The token comes from the Open Language bot, because a
+# template release can change the workflows in this directory, which the
+# built-in token may not do. The bot's key lives in the template-update
+# environment, which only runs on main.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: template-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Template update
+    runs-on: ubuntu-latest
+    environment: template-update
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@v3.5.0
+        with:
+          app-id: ${{ vars.OPEN_LANGUAGE_BOT_APP_ID }}
+          private-key: ${{ secrets.OPEN_LANGUAGE_BOT_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+      - uses: actions/checkout@v5
+        with:
+          token: ${{ steps.token.outputs.token }}
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.2.0
+      - name: Update from the template
+        id: update
+        run: |
+          git config user.name "open-language-bot[bot]"
+          git config user.email "335511516+open-language-bot[bot]@users.noreply.github.com"
+          before=$(sed -n 's/^_commit: //p' .copier-answers.yml)
+          uvx --from 'copier>=9.4,<10' copier update --defaults --conflict inline
+          after=$(sed -n 's/^_commit: //p' .copier-answers.yml)
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Already on $after."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          conflicts=$(grep -rlI --exclude-dir=.git -e '^<<<<<<< ' . | sed 's|^\./||' || true)
+          {
+            echo "changed=true"
+            echo "before=$before"
+            echo "after=$after"
+            echo "conflicts<<EOF"
+            echo "$conflicts"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+      - name: Open or refresh the pull request
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          BEFORE: ${{ steps.update.outputs.before }}
+          AFTER: ${{ steps.update.outputs.after }}
+          CONFLICTS: ${{ steps.update.outputs.conflicts }}
+        run: |
+          branch="template-update/$AFTER"
+          git switch -C "$branch"
+          git add -A
+          git commit -m "Update the shared files to coursebook template $AFTER"
+          git push --force origin "$branch"
+          {
+            echo "Updates the files every coursebook shares from coursebook template $BEFORE to $AFTER."
+            echo
+            echo "What changed: https://github.com/OpenLanguageStudio/coursebook-template/compare/$BEFORE...$AFTER"
+            if [ -n "$CONFLICTS" ]; then
+              echo
+              echo "These files were changed here and in the template, and need the conflict markers resolved by hand before this can merge:"
+              echo
+              printf '%s\n' "$CONFLICTS" | sed 's/^/- `/; s/$/`/'
+            fi
+          } > body.md
+          if gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$branch" --body-file body.md
+          else
+            draft=""
+            [ -n "$CONFLICTS" ] && draft="--draft"
+            gh pr create --head "$branch" --base main $draft \
+              --title "Update the shared files to coursebook template $AFTER" \
+              --body-file body.md
+          fi

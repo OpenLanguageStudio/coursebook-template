@@ -1,0 +1,46 @@
+name: Render
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.2.0
+      - name: Render a one-level and a four-level coursebook
+        run: |
+          git config --global user.name ci
+          git config --global user.email ci@example.invalid
+          copier() { uvx --from 'copier>=9.4,<10' copier "$@"; }
+          copier copy --defaults --vcs-ref HEAD -d language=French -d language_code=fr . "$RUNNER_TEMP/french"
+          copier copy --defaults --vcs-ref HEAD -d language=German -d language_code=de \
+            -d 'levels=["a1","a2","b1","b2"]' -d 'custom_roles=["noun","dativ"]' . "$RUNNER_TEMP/german"
+      - name: No template syntax left in the output
+        run: |
+          if grep -rnE '\{\{ |\{%' --exclude-dir=.git --exclude=content-checks.yml --exclude=template-update.yml \
+               "$RUNNER_TEMP/french" "$RUNNER_TEMP/german"; then
+            echo "Unrendered template syntax above."; exit 1
+          fi
+      - name: Rendered files parse
+        run: |
+          for d in "$RUNNER_TEMP/french" "$RUNNER_TEMP/german"; do
+            python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$d/conf.py"
+            uv run --no-project --with pyyaml python -c "import sys,yaml; [yaml.safe_load(open(p)) for p in sys.argv[1:]]" \
+              "$d/open-language.yml" "$d/.copier-answers.yml" "$d"/.github/ISSUE_TEMPLATE/*.yml "$d"/.github/workflows/*.yml
+          done

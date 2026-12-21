@@ -1,0 +1,14 @@
+# The topic tags a track block may carry in :tags:. Learners browse
+# tracks by these tags in the app (topic pages, daily and weekly playlists).
+#
+# Grammar tags are terms from glossary-terms.yml, written exactly as there, so a
+# tag and the Terminology page always agree. Theme tags name what a track is
+# about: a situation, a subject or a kind of text.
+#
+# Rules: one to three tags per track, the main topic first. Tag the track's
+# writing block only; a :duplicate: block carries none. Add a tag here before
+# using it, and never rename one that is in use.
+
+grammar: []
+
+themes: []

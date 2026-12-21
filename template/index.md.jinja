@@ -1,0 +1,60 @@
+---
+title: "Home"
+html_theme.sidebar_secondary.remove:
+myst:
+  html_meta:
+    description: "Open Language - {{ language }}: a free, open coursebook that explains {{ language }} one point at a time and lets you hear each point in real sentences, from {{ levels|first|upper }} to {{ levels|last|upper }}."
+    keywords: "{{ language | lower }}, {{ levels | join(', ') }}"
+---
+(index-page)=
+# Introduction
+
+Open Language - {{ language }} is a free, open coursebook for adults learning {{ language }}, written in {{ prose_language }}. Each page explains one point of the language in plain words, then lets you hear that point used in real {{ language }} sentences, as often as you like.
+
+## How it works
+
+A child learns its first language by listening, long before it reads a word. Later, language learning moved onto the page, as rules to read and learn, and more recently onto the screen, where it is typed and tapped. To make a language second nature, so you stop translating in your head, you have to hear it, often and for a long time.
+
+This course goes back to the ear, and aims it. Every page teaches one point, and its tracks play that point in about twenty real sentences in a row. After a few, you hear the pattern coming. It settles in through hearing it again and again, not through memorising a rule.
+
+So every page has two parts. The explanation is short, and you read it once or twice. The tracks do the real work, and they are made to be heard many times: on the way to work, at the gym or over the washing-up. A track lasts about a minute, and drifting off for one sentence costs nothing, because the next sentence carries the same pattern.
+
+## Start anywhere
+
+The pages are not a sequence. Each one stands on its own, so you can open the topic you came for, skip what you already know and come back to what has not stuck. The levels say where a topic sits, and they lock nothing. When a page builds on another, its Prerequisites box names it.
+
+## How a page is laid out
+
+Every page follows the same order. A short lead says what the topic is. The sections then explain it one step at a time, each with a few example sentences and their translations.
+
+In the examples, the words a section is about are marked. A coloured dotted underline marks a part of speech, such as a verb or a preposition. Shading marks a role in the sentence, such as a case. Only the words the section is about are marked, never the whole sentence.
+
+A section can end with a track, marked *Hear it in practice*: about twenty sentences that use what the section teaches, read by one of the course's presenters. The page closes with a *Summary* of the key points and the most common mistakes, then *Related articles* on the same subject.
+
+## Learning with the app
+
+Anyone can read every page, with no account. In the Open Language app, a free account adds a way to keep what you learn. Choose *Start learning* on a page, and its tracks go into the playlists made for you each day and each week. When a page is learned, its tracks come back when they are due for another listen, so what you learned last month stays fresh. Examples play a little slower at A1 and reach natural pace at B2, and the speed can be changed in your preferences.
+
+There are no points, no streaks and no locked levels. Nothing counts your days.
+
+## Help write the course
+
+This coursebook is written in the open. Every page is a plain text file in a public repository, published under the Creative Commons Attribution-ShareAlike 4.0 licence, so anyone can see how a page was written, reuse it and suggest a better way to say it.
+
+- **Learners** can say where an explanation lost them or an example made no sense.
+- **Native speakers** can check that the {{ language }} sounds natural and the examples are right.
+- **Teachers** can check that a page fits its level and explains its point well.
+
+To report a problem or suggest a change, open an issue on the [{{ language }} coursebook on GitHub](https://github.com/OpenLanguageStudio/{{ slug }}/issues) and name the page it is about. You need a free GitHub account. Every correction makes the course better for whoever reads it next.
+
+```{toctree}
+:maxdepth: 2
+:hidden:
+
+terminology
+```
+
+<!-- OL-I17 bent: the Introduction takes in How to use and Contributing, so it has more sections (Sam, 2026-12-15: prototype of the merged front page) -->
+<!-- OL-I18 bent: the toctree follows the new sections (Sam, 2026-12-15: prototype of the merged front page) -->
+<!-- OL-I31 bent: the method is explained in full, not in 80 words (Sam, 2026-12-15: prototype of the merged front page) -->
+<!-- OL-I36 bent: the page takes in How to use and Contributing, so it is longer than 350 words (Sam, 2026-12-15: prototype of the merged front page) -->

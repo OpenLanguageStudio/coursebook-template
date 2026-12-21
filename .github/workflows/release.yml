@@ -1,0 +1,46 @@
+name: Release
+
+# Tags a template release when a merge to main changes what coursebooks get:
+# copier.yml or anything under template/. A new engine release or a changed
+# question is a minor release, anything else a patch release. Coursebooks
+# take only tagged releases.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - copier.yml
+      - "template/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Tag the next release
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || echo v0.0.0)
+          if [ "$(git rev-list -n1 "$last")" = "$(git rev-parse HEAD)" ]; then
+            echo "HEAD is already $last."; exit 0
+          fi
+          IFS=. read -r major minor patch <<< "${last#v}"
+          if git diff --quiet "$last" HEAD -- copier.yml; then
+            next="v$major.$minor.$((patch + 1))"
+          else
+            next="v$major.$((minor + 1)).0"
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$next" -m "$next"
+          git push origin "$next"
+          echo "Tagged $next (previous $last)."

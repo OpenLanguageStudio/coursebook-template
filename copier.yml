@@ -3,14 +3,22 @@ _subdirectory: template
 _templates_suffix: .jinja
 _answers_file: .copier-answers.yml
 
+# Run before an update. A starting file the template renames or removes would
+# otherwise be deleted from every coursebook, with the coursebook's own text.
+# Every rename of a starting file therefore gets a migration here.
+_migrations:
+  - version: v0.2.0
+    when: "{{ _stage == 'before' }}"
+    command: >-
+      if [ -f terminology.md ] && [ ! -f glossary.md ]; then git mv terminology.md glossary.md; fi
+
 # Files a coursebook writes for itself. The template creates them for a new
 # coursebook and never touches them again.
 _skip_if_exists:
-  - pyproject.toml
   - open-language.yml
   - glossary-terms.yml
   - track-tags.yml
-  - terminology.md
+  - glossary.md
   - index.md
   - .ol-validate-baseline
   - "standards/writing-{{ language_code }}.md"
@@ -57,10 +65,14 @@ custom_roles:
     roles this language marks, such as cases
   default: [noun, verb, adj, adv, pronoun, prep, conj, article]
 
-engine_version:
+# The open-language release every coursebook is checked and built with.
+# Kept here, not asked: a new engine release reaches every coursebook as one
+# template release. The Engine release workflow opens the pull request that
+# moves it.
+engine_release:
   type: str
-  help: The open-language release a new coursebook starts on. Each coursebook upgrades on its own after that
-  default: v0.36.0
+  when: false
+  default: v0.39.2
 
 # Every published coursebook. Listed in each README, so adding a language here
 # adds it to all of them at the next update.

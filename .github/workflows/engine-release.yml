@@ -1,0 +1,78 @@
+name: Engine release
+
+# Opens a pull request that moves the template to the newest release of
+# OpenLanguageStudio/open-language, the engine every coursebook is checked
+# and built with. The token comes from the Open Language bot, so that the
+# pull request runs the Render check. The bot's key lives in the
+# template-update environment, which only runs on main.
+
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-release
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Engine release
+    runs-on: ubuntu-latest
+    environment: template-update
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@v3.5.0
+        with:
+          app-id: ${{ vars.OPEN_LANGUAGE_BOT_APP_ID }}
+          private-key: ${{ secrets.OPEN_LANGUAGE_BOT_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@v5
+        with:
+          token: ${{ steps.token.outputs.token }}
+      - name: Compare with the newest engine release
+        id: compare
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          current=$(awk '/^engine_release:/{f=1} f && /default:/{print $2; exit}' copier.yml)
+          latest=$(gh api repos/OpenLanguageStudio/open-language/releases/latest --jq .tag_name)
+          echo "current=$current latest=$latest"
+          if [ -z "$latest" ] || [ "$current" = "$latest" ]; then
+            echo "bump=false" >> "$GITHUB_OUTPUT"
+          else
+            { echo "bump=true"; echo "current=$current"; echo "latest=$latest"; } >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open the pull request
+        if: steps.compare.outputs.bump == 'true'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          CURRENT: ${{ steps.compare.outputs.current }}
+          LATEST: ${{ steps.compare.outputs.latest }}
+        run: |
+          branch="engine/$LATEST"
+          if gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            echo "A pull request for $LATEST is already open."; exit 0
+          fi
+          git config user.name "open-language-bot[bot]"
+          git config user.email "335511516+open-language-bot[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          awk -v v="$LATEST" '/^engine_release:/{f=1} f && /default:/{sub(/default: .*/, "default: " v); f=0} {print}' copier.yml > copier.yml.new
+          mv copier.yml.new copier.yml
+          git commit -am "Check and build every coursebook with open-language $LATEST"
+          git push --force origin "$branch"
+          {
+            echo "Moves every coursebook from open-language $CURRENT to $LATEST."
+            echo
+            echo "Release notes: https://github.com/OpenLanguageStudio/open-language/releases/tag/$LATEST"
+            echo
+            echo "Merging this tags a new template release. Each coursebook then gets an update pull request, where the checks show any page the new release asks to change."
+          } > body.md
+          gh pr create --head "$branch" --base main \
+            --title "Check and build every coursebook with open-language $LATEST" \
+            --body-file body.md

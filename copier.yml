@@ -72,7 +72,7 @@ custom_roles:
 engine_release:
   type: str
   when: false
-  default: v0.39.3
+  default: v0.40.0
 
 # Every published coursebook. Listed in each README, so adding a language here
 # adds it to all of them at the next update.

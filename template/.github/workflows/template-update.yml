@@ -82,7 +82,8 @@ jobs:
           keep=false
           if [ -n "$remote" ]; then
             git fetch --quiet origin "+refs/heads/$branch:refs/remotes/origin/$branch"
-            if [ "$(git log --format=%s "HEAD..origin/$branch")" != "$message" ]; then
+            added=$(git log --format=%s "HEAD..origin/$branch")
+            if [ -n "$added" ] && [ "$added" != "$message" ]; then
               keep=true
             fi
           fi

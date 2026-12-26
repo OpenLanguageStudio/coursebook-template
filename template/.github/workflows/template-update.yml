@@ -73,10 +73,34 @@ jobs:
           CONFLICTS: ${{ steps.update.outputs.conflicts }}
         run: |
           branch="template-update/$AFTER"
-          git switch -C "$branch"
-          git add -A
-          git commit -m "Update the shared files to coursebook template $AFTER"
-          git push --force origin "$branch"
+          message="Update the shared files to coursebook template $AFTER"
+          # A rerun for the same release rebuilds the branch from main only
+          # while it holds nothing but this workflow's own commit. Commits
+          # pushed on top of it, such as conflict resolutions or page fixes,
+          # are kept: the branch is then left exactly as it is.
+          remote=$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)
+          keep=false
+          if [ -n "$remote" ]; then
+            git fetch --quiet origin "+refs/heads/$branch:refs/remotes/origin/$branch"
+            added=$(git log --format=%s "HEAD..origin/$branch")
+            if [ -n "$added" ] && [ "$added" != "$message" ]; then
+              keep=true
+            fi
+          fi
+          if [ "$keep" = true ]; then
+            echo "::notice::$branch has commits this workflow did not make, so it is left as it is."
+            if gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+              exit 0
+            fi
+            CONFLICTS=$(git grep -lI -e '^<<<<<<< ' "origin/$branch" -- . | sed "s|^origin/$branch:||" || true)
+          else
+            git switch -C "$branch"
+            git add -A
+            git commit -m "$message"
+            # The lease makes the push fail if someone pushes to the branch
+            # between the check above and this push.
+            git push --force-with-lease="refs/heads/$branch:$remote" origin "$branch"
+          fi
           {
             echo "Updates the files every coursebook shares from coursebook template $BEFORE to $AFTER."
             echo
@@ -94,6 +118,6 @@ jobs:
             draft=""
             [ -n "$CONFLICTS" ] && draft="--draft"
             gh pr create --head "$branch" --base main $draft \
-              --title "Update the shared files to coursebook template $AFTER" \
+              --title "$message" \
               --body-file body.md
           fi

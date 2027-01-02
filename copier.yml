@@ -83,3 +83,4 @@ coursebooks:
     - {name: German, slug: german}
     - {name: English, slug: english}
     - {name: Spanish, slug: spanish}
+    - {name: French, slug: french}
